@@ -163,7 +163,10 @@ The dashboard AI tab lets you switch between models without restarting:
 **Setting one up.** `owl_setup.sh` sets up a Hailo by itself when it finds one on PCIe. That covers a CM5 carrier,
 or a Pi 5 HAT that has an EEPROM such as the AI Kit or the AI HAT+. A Pi 5 M.2 HAT without an EEPROM needs
 `--hailo`. On an OWL that is already set up, use **Set up Hailo** on the AI models page, or run
-`bash ~/owl/owl_update.sh --with-hailo`.
+`bash ~/owl/owl_update.sh --with-hailo`. An OWL that reached 3.29 by a software update needs one
+step first, because an update can't change root-owned files:
+`sudo bash ~/owl/tools/model_support_setup.sh`. It allows Set up Hailo and raises the dashboard's
+upload limit from 1 MB to 250 MB so models can be uploaded.
 
 The set-up:
 

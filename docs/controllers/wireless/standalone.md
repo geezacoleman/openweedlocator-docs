@@ -242,6 +242,20 @@ the Hailo driver and runtime, then a reboot. `owl_setup.sh` sets up a Hailo by
 itself when it finds one on PCIe (`--no-hailo` skips it, `--hailo` forces it for
 a Pi 5 M.2 HAT without an EEPROM).
 
+The same step (`tools/model_support_setup.sh`, which this script runs) also lets
+nginx accept model uploads up to 250 MB (`client_max_body_size 250m`); nginx's
+default of 1 MB turns away any real model. An OWL that reached 3.29 by a software
+update has neither, because an update runs as the OWL user and cannot change
+root-owned files. Run it once there:
+
+```bash
+sudo bash ~/owl/tools/model_support_setup.sh
+```
+
+Until then **Set up Hailo** is refused at once with that command, and
+`/api/system_stats` reports `model_upload_max_mb: 1` so the dashboard and the app
+say why before an upload is tried.
+
 </details>
 
 In standalone mode the script then installs the Noktura cloud helper, so the

@@ -645,8 +645,10 @@ v3.29 adds Set up Hailo: a root-owned copy of `tools/hailo_setup.sh` and
 `/etc/sudoers.d/94-owl-hailo`, which allows exactly
 `/usr/local/lib/owl/hailo_setup.sh` with no arguments. sudo never runs the
 repo copy, which the OWL user can write. `owl_update.sh --with-hailo` (the
-dashboard's and app's Set up Hailo) runs it, then reboots. Re-run this script
-to refresh the copy after the Hailo set-up changes.
+dashboard's and app's Set up Hailo) runs it, then reboots. The step lives in
+`tools/model_support_setup.sh`; on an OWL that reached 3.29 by a software update,
+run `sudo bash ~/owl/tools/model_support_setup.sh` once (the controller's Set up
+Hailo is refused by that OWL until then, with that command as the reason).
 
 </details>
 
