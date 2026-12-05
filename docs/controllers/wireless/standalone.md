@@ -135,6 +135,7 @@ The installation runs automatically. Watch for `[OK]` messages — if everything
 [OK] Avahi Service Configuration
 [OK] Service Management
 [OK] OWL Config Files
+[OK] Security Settings
 
 [COMPLETE] OWL setup completed successfully!
 ```
@@ -187,6 +188,8 @@ The script installs and configures each component in order:
 [OK] Creating and starting dashboard service completed successfully.
 [INFO] Updating OWL configuration files with network settings...
 [OK] OWL config files updated.
+[INFO] Applying security settings...
+[OK] Security settings (tools/ce_hardening_setup.sh) completed successfully.
 [INFO] Performing final system validation...
 [INFO] Final MQTT connectivity validation...
 [OK] MQTT broker ready for OWL communication
@@ -201,7 +204,8 @@ The script installs and configures each component in order:
 and the firewall no longer opens port 1883. `owl.py` and the dashboard talk over loopback;
 the phone app and kiosk use HTTPS. If you need MQTT from another machine, use the networked
 controller: its broker listens on all interfaces (`0.0.0.0:1883`) and accepts anonymous
-connections, so it is open to anything on the rig network without a login.
+connections, so it is open to anything on the rig network without a login. From v3.30 the
+controller can ask for one: see [Asking OWLs to log in](networked.md#asking-owls-to-log-in).
 ```
 
 The network MQTT test (`10.42.0.1`) may show a warning during setup — this is normal because the hotspot isn't fully active yet. It resolves after the reboot.
@@ -232,7 +236,9 @@ dashboard can restart itself after a successful update. These back the phone
 app's Maintenance card (version and update, internet via the phone's hotspot,
 reset network setup, factory reset of detection settings). Without the rule,
 `POST /api/settings/update/start` returns
-`503 Software update permissions not installed`.
+`503 Software update permissions not installed`. An update started from the
+dashboard, the app or the networked controller installs the latest release (the
+newest `vX.Y.Z` tag) unless a `ref` is named; a builder can still name a branch.
 
 v3.29 adds a Set up Hailo step: a root-owned copy of the Hailo set-up script in
 `/usr/local/lib/owl/` and `/etc/sudoers.d/94-owl-hailo`, which allows only
@@ -256,6 +262,28 @@ Until then **Set up Hailo** is refused at once with that command, and
 `/api/system_stats` reports `model_upload_max_mb: 1` so the dashboard and the app
 say why before an upload is tried.
 
+v3.30 adds a security settings step near the end (`tools/ce_hardening_setup.sh`,
+which this script runs). It closes firewall port 8500 (nothing on an OWL listens
+there), stops the hotspot passing traffic on to other networks, so a phone on
+the hotspot reaches the OWL and nothing behind it, installs the helpers the OWL
+app uses to turn SSH off and on and to erase everything, and keeps the system
+journal on disk (50 MB at most). The summary file `/opt/owl-dash-config.txt` no
+longer holds the hotspot password, and its broker line now says the broker is
+for this OWL only. An OWL that reached 3.30 by a software update needs the step
+run once:
+
+```bash
+sudo bash ~/owl/tools/ce_hardening_setup.sh
+```
+
+It is safe to run again. From v3.30 a re-run of `controller/shared/setup.sh`
+also keeps the OWL's HTTPS certificate, because the OWL app remembers it and
+warns when it changes. The line
+`[INFO] Keeping this OWL's SSL certificate (--new-certificate makes a new one)`
+then shows in place of `Generating SSL certificates`. Add `--new-certificate`
+to make a new one. A new one is also made when the old one is missing, damaged
+or has 30 days or less left.
+
 </details>
 
 In standalone mode the script then installs the Noktura cloud helper, so the
@@ -274,13 +302,36 @@ the app cannot connect the OWL to Noktura until you retry:
 ```
 
 It then asks whether to arm phone-app first-boot
-setup. Answer `n` for a unit you are configuring yourself; answer `y` only
-when preparing a unit to ship to an end user (it resets the hotspot password
-to the setup default and the phone app takes over on their first boot):
+setup. Answer `n` for a unit you are configuring yourself; answer `y` to hand
+setup over to the OWL app (it puts the hotspot on a random setup password of
+the unit's own, and the app takes over on the next boot).
 
 ```text
 Arm phone-app first-boot setup (for shipping to an end user)? (y/n): n
 ```
+
+When a unit is armed it shows its setup card in the terminal: the hotspot
+name, the setup password, and a QR code. In the OWL app choose **Set up an
+OWL** and scan the QR code off your screen, or type the password. The QR code
+is also saved as `~/owl-setup-card.png` so you can print it.
+
+```text
+       Setup hotspot:  OWL-7F3A
+       Setup password: abcd-efgh-2345
+       (QR code)
+       QR code saved: /home/owl/owl-setup-card.png
+       Scan it in the OWL app, or type the password.
+```
+
+To arm a unit later, or to see the card again:
+
+```bash
+sudo bash ~/owl/controller/setup/install_firstboot.sh --arm
+sudo bash ~/owl/controller/setup/install_firstboot.sh --setup-password
+```
+
+Restart the OWL after arming. The setup password stays the same for the life
+of the unit: keep it, because it is needed again after a reset or an erase.
 
 When prompted, reboot the OWL:
 
@@ -291,7 +342,8 @@ Reboot now? (y/n): y
 ```{note}
 Factory provisioning: `bash owl_setup.sh --factory` runs the whole install
 non-interactively for a production unit (standalone mode, hotspot `OWL-XXXX`
-derived from the Pi serial, on-board nRF9151 GPS, first-boot armed). It
+derived from the Pi serial with a random setup password of the unit's own,
+on-board nRF9151 GPS, first-boot armed). It
 refuses to start unless the unit already has its hardware identity
 (`sudo bash owl_identity.sh --otp`). It is for units leaving the factory:
 building your own OWL, run `bash owl_setup.sh` with no options. Add
@@ -299,7 +351,7 @@ building your own OWL, run `bash owl_setup.sh` with no options. Add
 units without it use the world setting. The old
 `--ship` and `--ship-gps` flags were removed in v3.19.0. `setup.sh` also accepts flags for scripted
 installs: `--mode standalone --owl-id N --ssid SSID --password PSK
-[--arm-firstboot] [--yes]`.
+[--arm-firstboot] [--yes] [--allow-vnc] [--new-certificate]`.
 
 Re-using a Pi that is still armed for phone-app setup? `owl_setup.sh` and
 `setup.sh` (when run by hand) first ask "Disarm it and set up by hand? [Y/n]".
@@ -365,7 +417,7 @@ The **power button** offers **Shut down**, **Restart** and **Stop detection** (o
 | Test nozzles | **Hold to spray** (every nozzle while you hold) and **Blanket spray**, plus the spray timing readout |
 | Noktura | The cloud link status, the Noktura address and a QR code |
 | Maintenance | Software update, fan (Auto or full speed), the cab switch setting for a UTE controller, messages, restart detection, save logs (a support bundle with passwords, keys and GPS positions removed), USB drives and the file browser, reset network setup |
-| Advanced | The full INI editor and the AI assistant |
+| Advanced | The full INI editor and the AI assistant. The assistant is off unless `enable = True` is set under `[Agent]` in `config/CONTROLLER.ini` (restart `owl-dash` after changing) |
 
 On a phone, Settings is a list; tap a row to open its page and **Settings** at the top to go back.
 
@@ -507,7 +559,7 @@ The setup script writes these automatically — you should not need to edit them
 |------|----------|---------|
 | `GENERAL_CONFIG.ini` | `~/owl/config/` | Detection parameters, sensitivity presets, relay mapping |
 | `CONTROLLER.ini` | `~/owl/config/` | MQTT settings, network mode, dashboard port |
-| Network config summary | `/opt/owl-dash-config.txt` | Human-readable record of your setup choices |
+| Network config summary | `/opt/owl-dash-config.txt` | Human-readable record of your setup choices. The hotspot password is not kept in it |
 
 ### System services
 

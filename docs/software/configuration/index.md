@@ -59,7 +59,7 @@ There are several ways to adjust OWL settings:
 : The web dashboard provides range sliders for all detection parameters. Changes take effect immediately and are persisted to the config file.
 
 **AI assistant**
-: Open the Agent tab in the dashboard and describe what you want in plain language — e.g. "make detection more sensitive" or "switch to the exg algorithm". See the [AI Assistant guide](../agent/index.md).
+: Open the Agent tab in the dashboard and describe what you want in plain language — e.g. "make detection more sensitive" or "switch to the exg algorithm". From v3.30 the assistant is off until you set `enable = True` under `[Agent]` in `CONTROLLER.ini`. See the [AI Assistant guide](../agent/index.md).
 
 **Direct INI editing**
 : Edit the config file directly with a text editor:
@@ -228,6 +228,8 @@ min_detection_area_percent = 0.004
 enable = True
 broker_ip = localhost
 broker_port = 1883
+# In-cab controller only: True makes every OWL log in to the rig's broker
+require_login = False
 device_id = auto
 
 [WebDashboard]
@@ -274,6 +276,10 @@ device_token = <minted-at-provisioning>
 [Support]
 # Where Save logs addresses its email (optional; default support@noktura.tech)
 email = support@noktura.tech
+
+[Agent]
+# True = show the AI assistant. Off unless you turn it on here.
+enable = False
 ```
 
 ## Parameter Reference — GENERAL_CONFIG.ini
@@ -486,6 +492,8 @@ The Pi 5 is not affected by the clamp.
 | `enable` | `True` | Enable MQTT communication with the dashboard. |
 | `broker_ip` | `localhost` | MQTT broker IP address. `localhost` for standalone, controller IP for networked. |
 | `broker_port` | `1883` | MQTT broker port. |
+| `require_login` | `False` | v3.30+. In the in-cab controller's file: `True` makes the rig's broker ask every OWL to log in. Leave `False` until every OWL on the rig has joined with the OWL app. Restart `owl-controller` after changing. See [Asking OWLs to log in](../../controllers/wireless/networked.md#asking-owls-to-log-in). |
+| `broker_password` | *(set when the OWL joins a rig)* | v3.30+. The OWL's password for the rig's broker, written when it joins the rig with the OWL app and sent with its device id every time it connects. In the controller's file it is the controller's own password (name `controller`), made by `tools/ce_hardening_setup.sh --controller`. Not needed while `require_login` is `False`. |
 | `device_id` | `auto` | Unique device identifier. `auto` generates from hostname. |
 
 ### WebDashboard
@@ -527,7 +535,7 @@ The networked controller supports four GPS input modes, selected via the `source
 | `port` | `/dev/ttyACM0` | Serial device path (used when `source = serial`, also passed to `gpsd` as its `DEVICES` hint). Ublox USB dongles enumerate as `/dev/ttyACM0`; CP2102/CH340 adapters as `/dev/ttyUSB0`; Pi primary UART is `/dev/ttyAMA0` (or `/dev/serial0` on Raspberry Pi OS). To find yours: `ls /dev/ttyACM* /dev/ttyUSB*` after plugging in the GPS. The production carrier's nRF9151 modem is `/dev/ttyAMA3`. |
 | `baudrate` | `9600` | Serial link speed (used when `source = serial`). Ublox factory default is 9600; Sixfab GNSS HAT and some marine modules use 115200. Wrong baud = silent failure (garbled unicode in the log). The carrier's nRF9151 modem runs at `460800`. |
 | `enable` | `False` | **DEPRECATED.** Kept as a back-compat alias: if `source = none` and `enable = True`, the controller behaves as if `source = tcp`. New configs should set `source` directly. |
-| `nmea_port` | `8500` | TCP port the controller listens on when `source = tcp`. Configure your router to forward NMEA to `<controller-ip>:<nmea_port>`. Port 8500 is pre-opened in the UFW firewall rules. |
+| `nmea_port` | `8500` | TCP port the controller listens on when `source = tcp`. Configure your router to forward NMEA to `<controller-ip>:<nmea_port>`. From v3.30 the in-cab controller's firewall opens this port only while `source = tcp`. After changing `source` or `nmea_port`, apply it with `sudo bash ~/owl/tools/ce_hardening_setup.sh --controller`. |
 | `boom_width` | `12.0` | Spray boom width in metres. Used to convert distance into hectares: `area_ha = distance_km × boom_width_m / 10`. |
 | `track_save_directory` | `tracks` | Directory (relative to project root) where session GeoJSON track files are written as `track_YYYY-MM-DD_HHMMSS.geojson`. Files are never auto-deleted — monitor disk on long-running kiosks. |
 
@@ -587,6 +595,12 @@ loopback only (v3.18+): the phone app and kiosk reach the OWL through HTTPS, nev
 | `email` | `support@noktura.tech` | Where the phone app's **Save logs** addresses its email (the farmer can still send it anywhere). A dealer can set their own address. Optional; kept when `controller/shared/setup.sh` is re-run. |
 
 Save logs never includes `[Security]`, `[Farm]` or the Cloud credentials: `CONTROLLER.ini` goes into the bundle by section allowlist (MQTT, WebDashboard, Network, GPS, Actuation, Coverage, Collect, Fleet, Support, and `[Cloud]` `enable` / `broker_host` only).
+
+### Agent
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enable` | `False` | v3.30+. `True` shows the AI assistant on the dashboard. It talks to an AI provider on the internet with your own API key, and can change settings and add dashboard widgets. Restart the dashboard after changing (`owl-dash` on an OWL, `owl-controller` on the in-cab controller). Not available on units built by Noktura. Kept when the setup scripts are re-run. |
 
 ---
 

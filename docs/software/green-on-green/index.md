@@ -43,8 +43,8 @@ Every OWL reports what AI it can run in its state and in the standalone `/api/sy
 when only ultralytics is installed, and `null` when the unit has no AI. While it is `null`, the dashboards refuse the AI and Hybrid modes
 with a plain reason instead of selecting a mode the OWL cannot run.
 
-**Install AI from the dashboard or phone app.** `POST /api/ai/install` runs a normal software update at the
-branch the OWL is on and also installs `requirements-gog.txt`, which takes CPU-only PyTorch from the PyTorch CPU
+**Install AI from the dashboard or phone app.** `POST /api/ai/install` runs a normal software update to the
+latest release and also installs `requirements-gog.txt`, which takes CPU-only PyTorch from the PyTorch CPU
 index (the PyPI build for 64-bit ARM brings the full NVIDIA CUDA stack, several GB the Pi cannot use). It needs an internet connection (a phone hotspot
 works) and about 3 GB of free space, and can take 20 minutes or more on a Pi. Progress is the ordinary update
 progress (`GET /api/settings/update/status` on a standalone OWL, `GET /api/update/status` on the networked

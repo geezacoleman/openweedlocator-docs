@@ -49,8 +49,8 @@ Faults, speed warnings, a refused recording, a cab switch on an OWL or a needed 
 | Spraying | Speed-adaptive timing: speed, frame rate and spray-time gauges, spray length, crop buffer and AI confidence, and the computed spray time and delay |
 | Test nozzles | **Hold to spray** (every nozzle while you hold) and **Blanket spray** |
 | Noktura | The cloud link status and how to connect |
-| Maintenance | Each OWL's version, temperature and load with **Restart**, **Update OWLs**, fix screen, restart controller and the model library. Controller logs for support are saved from the phone app: open the rig, then **Save controller logs** |
-| Advanced | The per-OWL INI editor and the AI assistant |
+| Maintenance | Each OWL's version, temperature and load with **Restart**, **Update OWLs** (installs the latest release), fix screen, restart controller and the model library. Controller logs for support are saved from the phone app: open the rig, then **Save controller logs** |
+| Advanced | The per-OWL INI editor and the AI assistant. The assistant is off unless `enable = True` is set under `[Agent]` in the controller's `config/CONTROLLER.ini` (restart `owl-controller` after changing) |
 
 The **power button** turns off every OWL and the controller after a confirmation with a 3 second countdown. Wait 30 seconds after the screen goes dark before you switch off the power.
 
@@ -348,8 +348,14 @@ Which one should I pick?
 
 - **None** — good for bench testing or if you don't care about speed-adaptive timing or track maps.
 - **USB serial** — the simplest option. Plug a Ublox USB dongle (e.g. UBX-G7020-KT) into the controller Pi. The setup script auto-probes `/dev/ttyACM0`, `/dev/ttyACM1`, `/dev/ttyUSB0`, `/dev/ttyUSB1` and offers the first one it finds. Ublox factory baud is 9600.
-- **Teltonika TCP** — use this if a Teltonika RUTX14 (or similar router) is already handling the GPS hardware and pushing NMEA over the network. Configure the router to forward NMEA to `<controller-ip>:8500`.
+- **Teltonika TCP** — use this if a Teltonika RUTX14 (or similar router) is already handling the GPS hardware and pushing NMEA over the network. Configure the router to forward NMEA to `<controller-ip>:8500`. The controller's firewall opens port 8500 only while this source is chosen.
 - **gpsd** — use this if you want the Linux `gpsd` daemon to manage the device (useful when multiple apps on the same Pi need GPS, or when you need SBAS corrections). **The script only installs the `gpsd` apt packages if you pick this option** — the other three sources add zero system dependencies.
+
+```{note}
+If you change the GPS source later by editing `source` under `[GPS]` in `config/CONTROLLER.ini`, the firewall does not follow by itself. Run this on the controller so port 8500 is opened for `source = tcp` and closed for anything else:
+
+    sudo bash ~/owl/tools/ce_hardening_setup.sh --controller
+```
 
 Finally, review the configuration summary and confirm:
 
@@ -391,6 +397,7 @@ The installation will then run automatically. It takes around 10-15 minutes. Wat
 [OK] Nginx Configuration
 [OK] Avahi (.local) Configuration
 [OK] Firewall Configuration
+[OK] Security Settings
 [OK] Dashboard Service
 [OK] CONTROLLER.ini
 [OK] Service Management
@@ -436,6 +443,11 @@ The script installs and configures each component in order. You'll see output li
 [INFO] Starting and enabling services...
 [OK] OWL Controller dashboard service started successfully
 [OK] Starting services completed successfully.
+[INFO] Applying security settings...
+[OK] port 8500 closed: GPS over TCP is not in use (set [GPS] source = tcp and run this again to open it)
+[OK] rig broker login helper installed (/usr/local/sbin/owl-broker-login)
+[OK] rig broker: open to the rig network ([MQTT] require_login = True asks OWLs to log in)
+[OK] Security settings (tools/ce_hardening_setup.sh) completed successfully.
 
 [INFO] Performing final system validation...
 [INFO] Testing MQTT broker...
@@ -455,6 +467,14 @@ The script installs and configures each component in order. You'll see output li
 ```
 
 </details>
+
+```{note}
+**Security settings (v3.30).** Near the end, setup runs `tools/ce_hardening_setup.sh --controller`. It opens firewall port 8500 only while the GPS source is Teltonika TCP, and installs the helper used by [Asking OWLs to log in](#asking-owls-to-log-in). A controller that reached 3.30 by a software update needs it run once by hand, because an update cannot change root-owned files:
+
+    sudo bash ~/owl/tools/ce_hardening_setup.sh --controller
+
+It is safe to run again. Re-running the controller setup keeps the `[Agent]` section and the rig's login settings in `config/CONTROLLER.ini`.
+```
 
 When prompted, reboot the controller:
 
@@ -622,7 +642,11 @@ In networked mode, the OWL installs MQTT clients (not a broker) and configures n
 [OK] Avahi service configuration completed successfully.
 [INFO] Starting and enabling services...
 [OK] Starting services completed successfully.
+[INFO] Applying security settings...
+[OK] Security settings (tools/ce_hardening_setup.sh) completed successfully.
 ```
+
+On a re-run, `[INFO] Keeping this OWL's SSL certificate (--new-certificate makes a new one)` shows in place of the `Generating SSL certificates` line.
 
 The setup writes configuration to `GENERAL_CONFIG.ini` and `CONTROLLER.ini` automatically — you don't need to edit any config files manually.
 
@@ -649,6 +673,24 @@ dashboard's and app's Set up Hailo) runs it, then reboots. The step lives in
 `tools/model_support_setup.sh`; on an OWL that reached 3.29 by a software update,
 run `sudo bash ~/owl/tools/model_support_setup.sh` once (the controller's Set up
 Hailo is refused by that OWL until then, with that command as the reason).
+
+v3.30 adds a security settings step near the end (`tools/ce_hardening_setup.sh`,
+which this script runs). On an OWL it closes firewall port 8500 (nothing on an
+OWL listens there), stops the OWL's hotspot passing traffic on to other
+networks, installs the helpers the OWL app uses to turn SSH off and on and to
+erase everything, keeps the system journal on disk (50 MB at most), and removes
+any Wi-Fi password left in `/opt/owl-dash-config.txt`. An OWL that reached 3.30
+by a software update needs it run once, because an update runs as the OWL user
+and cannot change root-owned files:
+
+```bash
+sudo bash ~/owl/tools/ce_hardening_setup.sh
+```
+
+It is safe to run again. From v3.30 a re-run of `controller/shared/setup.sh`
+also keeps the OWL's HTTPS certificate, because the OWL app remembers it and
+warns when it changes. Add `--new-certificate` to make a new one. A new one is
+also made when the old one is missing, damaged or has 30 days or less left.
 
 </details>
 
@@ -963,6 +1005,56 @@ To watch all messages from all OWLs:
 mosquitto_sub -h 192.168.1.2 -t "owl/#" -v
 ```
 
+### Asking OWLs to log in
+
+From v3.30 the controller can ask every OWL to log in to its MQTT broker. This is off by default, and nothing changes for an existing rig until you turn it on.
+
+**How it works.** The controller's broker keeps a name and a password for each OWL. The name is the OWL's device id (for example `owl-3`). The controller makes a random password when the OWL is added to the rig with the OWL app. The app passes it to the OWL, which keeps it as `broker_password` under `[MQTT]` in its `config/CONTROLLER.ini` and sends it every time it connects. Nothing is typed after the join.
+
+**To turn it on:**
+
+1. Update the controller and every OWL to 3.30. Then, on the controller, run `sudo bash ~/owl/tools/ce_hardening_setup.sh --controller` (or run the controller setup script again).
+2. Join each OWL to the rig with the OWL app. An OWL that joined before 3.30 has no login yet, so join it again.
+3. In the controller's `config/CONTROLLER.ini`, set `require_login` under `[MQTT]`, then run the security settings script again. It sets the broker and restarts it; the controller restarts with it.
+
+```ini
+[MQTT]
+require_login = True
+```
+
+```bash
+sudo bash ~/owl/tools/ce_hardening_setup.sh --controller
+```
+
+The script is the only switch. Restarting `owl-controller` alone changes nothing.
+
+**Without the app.** On a rig set up by hand, give each OWL its login yourself:
+
+1. Make a password of 32 hex characters, for example with `head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'`.
+2. On the controller, store it under the OWL's device id (here `owl-1`):
+
+   ```bash
+   printf '%s\n%s\n' owl-1 THE_PASSWORD | sudo /usr/local/sbin/owl-broker-login add
+   ```
+
+3. On that OWL, add `broker_password = THE_PASSWORD` under `[MQTT]` in `config/CONTROLLER.ini`, then restart it with `sudo systemctl restart owl.service` (and `owl-dash` as well, if the OWL runs its own dashboard).
+
+Running `controller/shared/setup.sh` again on an OWL keeps its `broker_password` as long as the OWL number and the controller IP stay the same. If you change either, the old login no longer fits: join the OWL again with the app, or give it a new password as above.
+
+**What you see.** An OWL on the rig's list that has not logged in shows **Needs login** instead of **Offline** under **Settings > AI models** and **Settings > Maintenance**, and a notice on the Field page names it. The OWL itself carries on as it does whenever it cannot reach the controller.
+
+**The way back.** Set `require_login = False` and run `sudo bash ~/owl/tools/ce_hardening_setup.sh --controller`. The rig is then open to the rig network again, as before.
+
+**If the key was changed and the script was not run**, the screen says **Rig login setting not applied** with the command to run. Until then the rig behaves as the broker is set, not as the file says.
+
+**Checking messages.** On a rig that asks for a login, the `mosquitto_sub` and `mosquitto_pub` commands on this page need a name and password as well. On the controller, the name is `controller` and the password is the `broker_password` under `[MQTT]` in the controller's `config/CONTROLLER.ini`:
+
+```bash
+mosquitto_sub -h localhost -u controller -P THE_CONTROLLER_PASSWORD -t "owl/#" -v
+```
+
+From an OWL, use that OWL's device id and its own `broker_password` in the same way.
+
 ### Tuning detection (Settings > Colour tuning)
 
 **Settings > Colour tuning** tunes detection on the OWLs selected in the rail (all of them when **All OWLs** is selected). The model is: **make a change, see it take effect, then save it under a name you choose.**
@@ -1009,7 +1101,7 @@ The setup script configures these files automatically — you should not need to
 |------|----------|---------|
 | `GENERAL_CONFIG.ini` | `~/owl/config/` | Detection parameters, sensitivity presets, relay mapping |
 | `CONTROLLER.ini` | `~/owl/config/` | MQTT settings, network mode, GPS, actuation timing |
-| Network config summary | `/opt/owl-dash-config.txt` (OWL) or `/opt/owl-controller-config.txt` (controller) | Human-readable record of setup choices |
+| Network config summary | `/opt/owl-dash-config.txt` (OWL) or `/opt/owl-controller-config.txt` (controller) | Human-readable record of setup choices. No Wi-Fi password is kept in it |
 
 ### System services
 
