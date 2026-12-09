@@ -298,7 +298,7 @@ enable = False
 | `actuation_zone` | `100` | **Legacy** bottom-anchored zone (% from bottom). Used only if `actuation_top`/`actuation_bottom` are absent (then `actuation_top = 1 - actuation_zone/100`, `actuation_bottom = 1.0`). Prefer the band keys above. |
 | `on_error` | `off` | What the nozzles do on a spraying fault: the camera stops sending frames for more than 1 s, dashboard and switch control or the detection loop stops responding, or a relay is stuck on. `off` turns all nozzles off. `on` blanket sprays while spraying is switched on, if detection can no longer run (camera lost); otherwise spot spraying continues. Either way the fault shows on the dashboard, the phone app and the status LED, and spraying never restarts by itself afterwards: press Start (or switch on again). A lost camera is re-opened every 5 s; with `off`, the OWL restarts itself after 3 failed attempts. On a networked OWL that loses its controller for 5 s, spot spraying always continues; blanket spraying stops with `off` and keeps going with `on`. |
 
-The full rules, and why the OWL does not simply turn everything off, are in [How the OWL decides to spray](../spray-behaviour.md).
+The full rules, and why the OWL does not simply turn everything off, are in [How the OWL decides what its outputs do](../spray-behaviour.md).
 
 **Hardware switch and the dashboard.** A Ute or Advanced spray switch set to off always wins, including over blanket spraying chosen on the dashboard. While it is on, the dashboard can choose spot, blanket or off. Hold to spray and the nozzle test still work with the switch off. Hold to spray lasts as long as it is held and stops by itself 1.5 s after the screen stops renewing it, so a phone that walks out of range cannot leave the nozzles on.
 
@@ -308,14 +308,14 @@ The full rules, and why the OWL does not simply turn everything off, are in [How
 |---------|---------|
 | 1 | Camera or software dependency failed at start |
 | 2 | Camera not found at start |
-| 3 | Camera lost while running (spraying fault) |
-| 4 | Dashboard and switch control stopped updating (spraying fault) |
+| 3 | Camera lost while running (fault) |
+| 4 | Dashboard and switch control stopped updating (fault) |
 | 5 | Storage full or storage error |
 | 6 | No USB drive for recording, or the drive was removed |
-| 7 | A relay is stuck on (spraying fault) |
+| 7 | A relay is stuck on (fault) |
 | 8 | Networked OWL lost contact with its controller |
-| 9 | Spraying was stopped (setup finished, a fault cleared, contact lost) and the spray switch is still on: switch it off and on again to spray |
-| 10 | AI detection stopped or could not start (spraying fault), or AI is running on the CPU because the Hailo stopped (a warning) |
+| 9 | Detection was stopped (setup finished, a fault cleared, contact lost) and the switch is still on: switch it off and on again |
+| 10 | AI detection stopped or could not start (fault), or AI is running on the CPU because the Hailo stopped (a warning) |
 
 ### Controller
 
@@ -340,7 +340,7 @@ The full rules, and why the OWL does not simply turn everything off, are in [How
 | `exp_compensation` | `-2` | Exposure compensation (-8 to 8). Negative values give faster shutter speed. Applied live (no restart) on picamera2. |
 | `awb_mode` | `auto` | White balance: `auto`, `daylight`, `cloudy`, `tungsten`, `fluorescent`, `indoor` or `manual`. `auto` lets libcamera balance the scene, the same as `rpicam-hello`. The presets pin the colour temperature to a narrow window of the Pi sensor tuning file (`daylight` = 5500-6500 K) and render Arducam IMX296 modules strongly red. `manual` disables auto white balance and applies the gains below. Applied live from the dashboard's Advanced Settings editor or the phone app. |
 | `max_gain` | `auto` | Gain limit while the shutter limit is active: `auto`, or a number such as `8`. Lower means less noise but darker images in poor light. Set from the collect screen's Camera settings. |
-| `awb_red_gain` | `2.0` | Red colour gain (0.1-8.0), used only when `awb_mode = manual`. Higher = redder. Filled in by **Calibrate white balance** (dashboard Config tab or phone app): point the camera at bare soil or a grey card, tap once, and OWL samples the auto gains and locks them as `manual` so colours stay fixed for detection. The dashboard also shows the live gains and estimated colour temperature the camera is using. |
+| `awb_red_gain` | `2.0` | Red colour gain (0.1-8.0), used only when `awb_mode = manual`. Higher = redder. Filled in by **Calibrate white balance** (dashboard Config tab or phone app): hold plain white paper or a grey card in front of the camera so it fills the middle of the picture, then press it. The OWL measures the card and locks the result. With no card in view it locks the automatic setting and says so (3.30.1; before that it always locked the automatic setting). |
 | `awb_blue_gain` | `2.0` | Blue colour gain (0.1-8.0), used only when `awb_mode = manual`. Set by the same calibration. |
 | `rotation` | `auto` | Image rotation: `auto`, `0` or `180`. `auto` is upright for the Global Shutter camera (IMX296, OWL 3.0 mount) and `180` for the classic enclosure, where the HQ/Camera Module 3 sensors mount upside down. Set `0` or `180` explicitly if your mount differs. Applied at startup - restart detection after changing it. |
 | `crop_left` | `0.02` | Fraction of width cropped from the **left** edge (0.0-0.49). |

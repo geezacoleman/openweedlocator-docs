@@ -392,10 +392,10 @@ The dashboard provides live video with detection overlay, real-time statistics, 
 
 ### Field
 
-The top bar shows the OWL's name, the profile it is running, a state pill (**Spraying**, **Recording**, **Ready**, **Stopped** or **Fault**) and the power button.
+The top bar shows the OWL's name, the profile it is running, a state pill (**Detecting**, **All outputs on**, **Recording**, **Ready**, **Stopped** or **Fault**) and the power button.
 
-- **Live view**: the camera, with buttons to adjust the crop and spray zone, save a frame and go full screen. The stream only runs while Field is open.
-- **Spraying**: the big switch. It turns navy when the OWL is spraying and says which detection it uses.
+- **Live view**: the camera, with buttons to adjust the crop and actuation zone, save a frame and go full screen. The stream only runs while Field is open.
+- **Detection**: the big switch. It turns navy when the OWL is detecting and says which detection it uses.
 - **Recording**: tapping it opens **What are you recording?**, the same form as the networked controller: five rows on the left (Crop, Light and weather, Soil, Purpose, Notes) and the choices for the row you tap on the right. **Start recording** is always on screen. **+ Add crop** saves a crop that is not listed on this OWL for next time (`custom_crops` in `[Collect]`). **Pause**, beside the Recording switch, stops saving at a headland turn and **Resume** carries on in the same session. Your last choices are pre-selected. These labels go into every image and the session's `session_metadata.json`, which Noktura reads when the session is uploaded. While recording, the switch shows the photo count and the chosen labels, or **Paused below X km/h** when the tractor is too slow for still images.
 - **Detect with**: Colour, AI, Hybrid or Painted. AI and Hybrid carry an amber dot when this OWL can't run them (AI not installed, or no model yet). Tapping one then explains why and links to **Settings > AI models**; detection stays on colour.
 - **Sensitivity**: Low, Medium or High (custom presets appear next to them). It drives whichever detection is selected.
@@ -410,11 +410,11 @@ The **power button** offers **Shut down**, **Restart** and **Stop detection** (o
 | Page | What it holds |
 |------|---------------|
 | Colour tuning | Green, hue, saturation, brightness and smallest-weed sliders; painted profiles (Paint weeds, Edit, Delete) in Painted mode |
-| AI models | What runs the AI (Hailo-8, CPU only, or not installed with **Install AI**), the models on this OWL, which classes to spray, tracking, AI confidence and crop buffer |
-| Camera | White balance (Auto, Sun, Locked by calibration), brightness, crop and spray zone, picture size and rotation (these two restart the OWL program) |
+| AI models | What runs the AI (Hailo-8, CPU only, or not installed with **Install AI**), the models on this OWL, which classes to target, tracking, AI confidence and crop buffer |
+| Camera | White balance (Auto, Sun, Locked by calibration), brightness, crop and actuation zone, picture size and rotation (these two restart the OWL program) |
 | Data collection | The capture settings described below, and tagging photos with the screen's location |
 | Profiles | The running profile, switch profile, save as a new profile, reload, reset to default |
-| Test nozzles | **Hold to spray** (every nozzle while you hold) and **Blanket spray**, plus the spray timing readout |
+| Test outputs | **Hold outputs on** (every output while you hold) and **All outputs on**, plus the actuation timing readout |
 | Noktura | The cloud link status, the Noktura address and a QR code |
 | Maintenance | Software update, fan (Auto or full speed), the cab switch setting for a UTE controller, messages, restart detection, save logs (a support bundle with passwords, keys and GPS positions removed), USB drives and the file browser, reset network setup |
 | Advanced | The full INI editor and the AI assistant. The assistant is off unless `enable = True` is set under `[Agent]` in `config/CONTROLLER.ini` (restart `owl-dash` after changing) |
@@ -427,8 +427,8 @@ If you have a [wired controller](../wired/index.md) (UTE or Advanced) connected,
 
 | Controller | What the hardware controls | What you can still use on the dashboard |
 |------------|--------------------------|----------------------------------------|
-| UTE | Recording (or spraying, set under Maintenance) | Detection, tracking, nozzles, sensitivity, fan |
-| Advanced | Recording, detection, sensitivity | Tracking, nozzles, fan |
+| UTE | Recording (or detection, set under Maintenance) | Detection, tracking, outputs, sensitivity, fan |
+| Advanced | Recording, detection, sensitivity | Tracking, outputs, fan |
 
 Locked switches are dimmed. Use the physical switch to change them.
 

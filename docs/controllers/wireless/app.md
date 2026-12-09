@@ -5,7 +5,7 @@ The OWL app is an Android app for setting up an OWL and controlling it from your
 ## What the app does
 
 - **First-time setup.** It finds a new OWL, checks the camera, and sets the Wi-Fi password and mode.
-- **Control.** Turn spraying and recording on and off, choose the detection method, and set the sensitivity.
+- **Control.** Turn detection and recording on and off, choose the detection method, and set the sensitivity.
 - **Record with details.** When you start recording, you tap the crop, weather, light and purpose. These are saved with every image and sent to Noktura with the run.
 - **Data.** See each recorded session and download it to the phone.
 - **Map.** See where the images were taken.
@@ -21,7 +21,7 @@ The app is in field testing and is not on the Play Store yet. Ask Noktura for th
 The app is being redesigned along with the standalone and networked dashboards, so all three look and work the same way.
 
 - **Field, Data, Map and Settings** are labelled tabs.
-- **The camera comes first**, and spraying is one large switch.
+- **The camera comes first**, and detection is one large switch.
 - **Settings** is a short list with a page for each topic.
 - **AI models** shows what runs the AI on this OWL (a Hailo-8 accelerator or the Pi's own processor), every model on the unit, and where each one runs.
 - **Noktura** gets a card on the home screen that shows your linked OWLs and the runs waiting for review.

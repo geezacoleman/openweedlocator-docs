@@ -26,7 +26,7 @@ The controller uses the same design as the standalone dashboard and the OWL app,
 
 **Field.** The live view shows the selected OWL (or the first one online), with buttons to grab a frame and open the full video. On the right:
 
-- **Spraying**: the big switch for the selected OWL or all of them.
+- **Detection**: the big switch for the selected OWL or all of them.
 - **Recording**: one run on all OWLs. It opens **What are you recording?**, the same form as the Collect screen, and starts every OWL with the same run id. While recording it shows the photo count and the chosen labels.
 - **Detect with** and **Sensitivity**: as on the standalone. AI and Hybrid carry an amber dot when an OWL in the selection can't run AI, and tapping one explains why.
 - **Stat cells**: status, GPS speed and free storage for All OWLs; status, CPU temperature, frame rate and free storage for one OWL.
@@ -41,13 +41,13 @@ Faults, speed warnings, a refused recording, a cab switch on an OWL or a needed 
 
 | Page | What it holds |
 |------|---------------|
-| Colour tuning | A live snapshot, **Crop and spray zone**, the colour sliders and painted profiles, **Apply to OWLs** and **Save as profile** |
+| Colour tuning | A live snapshot, **Crop and actuation zone**, the colour sliders and painted profiles, **Apply to OWLs** and **Save as profile** |
 | AI models | All OWLs: one row per OWL with its model and where its AI runs (Hailo, CPU or Needs AI), **Send model to all OWLs** (the model library page) and **Install AI** for OWLs without it. One OWL: its models, classes to spray, tracking, AI confidence and crop buffer |
 | Camera | White balance, calibration, brightness, size and rotation for all OWLs (same as the Collect screen) |
 | Data collection | The capture settings of the Collect screen |
 | Profiles | Saved profiles: load on the OWLs, use on startup, delete, save as new |
-| Spraying | Speed-adaptive timing: speed, frame rate and spray-time gauges, spray length, crop buffer and AI confidence, and the computed spray time and delay |
-| Test nozzles | **Hold to spray** (every nozzle while you hold) and **Blanket spray** |
+| Actuation | Speed-adaptive timing: speed, frame rate and actuation-time gauges, actuation length, crop buffer and AI confidence, and the computed actuation time and delay |
+| Test outputs | **Hold outputs on** (every output while you hold) and **All outputs on** |
 | Noktura | The cloud link status and how to connect |
 | Maintenance | Each OWL's version, temperature and load with **Restart**, **Update OWLs** (installs the latest release), fix screen, restart controller and the model library. Controller logs for support are saved from the phone app: open the rig, then **Save controller logs** |
 | Advanced | The per-OWL INI editor and the AI assistant. The assistant is off unless `enable = True` is set under `[Agent]` in the controller's `config/CONTROLLER.ini` (restart `owl-controller` after changing) |
@@ -1068,13 +1068,13 @@ From an OWL, use that OWL's device id and its own `broker_password` in the same 
 :class: note
 Detection configs do **not** include the crop or actuation band: that is per-unit
 mount geometry kept in each OWL's `GEOMETRY.ini`. Loading or saving a detection
-config never changes a unit's geometry. Use **Crop and spray zone** (below) to change it.
+config never changes a unit's geometry. Use **Crop and actuation zone** (below) to change it.
 ```
 - **Restart notice.** A few settings (camera `resolution`, `relay_num`) can't change live. If you edit one, a notice appears on Field and in Profiles with **Restart OWLs**.
 
 #### Visual geometry editor
 
-Tap **Crop and spray zone** in **Settings > Colour tuning** (or **Settings > Camera**) to drag the crop and actuation band directly on the live feed. The editor automatically switches that OWL's preview to the **full uncropped frame** while open (and back to the normal cropped view when you close), so the overlay always lines up — you don't need to touch detection.
+Tap **Crop and actuation zone** in **Settings > Colour tuning** (or **Settings > Camera**) to drag the crop and actuation band directly on the live feed. The editor automatically switches that OWL's preview to the **full uncropped frame** while open (and back to the normal cropped view when you close), so the overlay always lines up — you don't need to touch detection.
 
 - Drag the four **edge handles** to crop independently from the left, right, top and bottom — useful to exclude a boom, wheel track, or shaded edge. The **relay lane lines** redraw as you drag so you can see them recenter across the cropped width.
 - Drag the two **band handles** to set the **actuation band** — a weed fires its relay only while its centre is inside the band. Raise the top to ignore weeds too far ahead; lower the bottom to ignore weeds too close.

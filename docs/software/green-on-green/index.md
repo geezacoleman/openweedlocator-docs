@@ -39,7 +39,8 @@ Every OWL reports what AI it can run in its state and in the standalone `/api/sy
 }
 ```
 
-`accelerator` is `hailo8` or `hailo8l` when that Hailo card, its runtime and ultralytics are all present, `cpu`
+`accelerator` is `hailo8` or `hailo8l` when a Hailo card, its runtime and ultralytics are all present (the
+versions the OWL loads: an OWL built by Noktura with a Hailo-8 reports `hailo8l`, and `hailo.chip` still says `hailo8`), `cpu`
 when only ultralytics is installed, and `null` when the unit has no AI. While it is `null`, the dashboards refuse the AI and Hybrid modes
 with a plain reason instead of selecting a mode the OWL cannot run.
 
@@ -110,10 +111,13 @@ models/
 - The dashboards show one entry, `weeds-v3`, with where it runs.
 - On a Hailo-8 the Hailo-8 version runs. A Hailo-8L version also runs there. On a Hailo-8L only the Hailo-8L version
   runs. Anything else runs on the CPU (NCNN first, then `.pt`).
+- An OWL built by Noktura runs Hailo-8L versions only, also when its card is a Hailo-8. A model with only a
+  Hailo-8 version shows "Needs a Hailo-8L version", and uploading one is refused. A self-built OWL is not limited.
 - The OWL reads which chip a Hailo file was built for from the file itself, not from its name.
 - A bare `.hef` (from your own Hailo compiler or the Hailo Model Zoo) works too. The OWL moves it into a
   `<name>_hailo_model/` folder with the class names it finds: the `.json`, then a same-named NCNN or `.pt` version.
-  With none, it uses `class 0`, `class 1`... and every class is sprayed until you add the `.json`.
+  With none, it uses `class 0`, `class 1`... until you add the `.json`. Names added later are used the next time the
+  model loads. Give one name for every class, in class order.
 - `run_on` (`auto`, `hailo` or `cpu`) can be set per model in its `.json`, or for all models under `[GreenOnGreen]`.
 
 ### Placing models manually
@@ -196,7 +200,7 @@ yolo export model=best.pt format=hailo name=hailo8l imgsz=640 data=my_dataset.ya
 ```
 
 - **`name=hailo8l`** runs on both the Hailo-8 and the Hailo-8L. **`name=hailo8`** runs faster on a Hailo-8, but not
-  at all on an 8L.
+  at all on an 8L or on an OWL built by Noktura.
 - **`data=`** should point at images from your own fields: the compiler uses them to calibrate the model.
 - **`conf=`** is the confidence cut-off built into the chip's box filter. Detections below it never reach the OWL, so the
   OWL's confidence setting can only raise it. Set it low (0.1); the default is 0.25.

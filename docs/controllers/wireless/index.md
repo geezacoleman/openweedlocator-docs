@@ -51,7 +51,7 @@ When both wired and wireless controllers are active, a spray switch set to off a
 ```
 
 ```{note}
-**Spraying never restarts by itself.** See [How the OWL decides to spray](../../software/spray-behaviour.md) for the full rules. When the OWL stops spraying because of setup, a switch set to off, a fault with `on_error = off`, or (networked) a lost controller during blanket spraying, it forgets the request. The dashboard and the app say why, for example "Spraying stopped: camera fault. Press Start to spray again."
+**Detection never restarts by itself.** See [How the OWL decides what its outputs do](../../software/spray-behaviour.md) for the full rules. When the OWL stops spraying because of setup, a switch set to off, a fault with `on_error = off`, or (networked) a lost controller during blanket spraying, it forgets the request. The dashboard and the app say why, for example "Spraying stopped: camera fault. Press Start to spray again."
 ```
 
 ### Example: Standalone + Ute Controller
