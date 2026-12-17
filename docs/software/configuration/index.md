@@ -14,7 +14,7 @@ An `active_config.txt` file in the same directory points to the current detectio
 ```{admonition} Copy-on-write protection
 :class: note
 
-`GENERAL_CONFIG.ini` and `CONTROLLER.ini` are protected defaults. When changes are made through the dashboard, a timestamped copy is created automatically (e.g. `GENERAL_CONFIG_20260318_1430.ini`) so the originals are never corrupted.
+`GENERAL_CONFIG.ini` and `CONTROLLER.ini` are protected defaults. Changes made on the dashboard or in the app go to a working copy, `config_autosave.ini`, and the profile they started from stays as it was saved. The OWL loads the working copy at the next start, so it comes back as you left it (since 3.30.3 this covers every live setting). Output distance and actuation length belong to the OWL and not to a profile, so they are saved in `CONTROLLER.ini`.
 ```
 
 ## Sensitivity Presets
@@ -260,7 +260,7 @@ actuation_duration = 0.15
 delay = 0.0
 # Speed-adaptive actuation geometry (networked controller, or an OWL with its own GPS)
 actuation_length_cm = 10
-offset_cm = 30
+# offset_cm = 8
 speed_avg_window = 2.0
 
 [Security]
@@ -484,6 +484,7 @@ The Pi 5 is not affected by the clamp.
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `active` | `medium` | Active sensitivity preset name. Built-in presets: `low`, `medium`, `high`. Custom presets can be saved from the dashboard. |
+| `tuned` | not set | Written by the OWL (since 3.30.3). `True` when thresholds were changed by hand after the preset was chosen: the next start then uses the `[GreenOnBrown]` values and not the preset. |
 
 ## Parameter Reference — CONTROLLER.ini
 
@@ -550,7 +551,7 @@ The GPS tab in the dashboard renders these breadcrumbs on a Leaflet map (OpenStr
 | `actuation_duration` | `0.15` | Relay activation time in seconds (fallback when no GPS speed data). |
 | `delay` | `0.0` | Travel time from the camera's view to the nozzle, in seconds, counted from frame capture. The OWL subtracts the frame's processing time before scheduling the relay, so `0` opens the nozzle as soon as the weed is detected. |
 | `actuation_length_cm` | `10` | Physical spray patch length in cm (speed-adaptive calculation). |
-| `offset_cm` | `30` | Distance from camera to nozzle in cm (speed-adaptive calculation). |
+| `offset_cm` | not set (`0`) | How far the outputs are behind the middle of the camera's view, in cm (speed-adaptive calculation). While it is not set the OWL uses 0 and asks for it. Before 3.30.3 the default was 30. |
 | `speed_avg_window` | `2.0` | Time window in seconds for GPS speed averaging. |
 
 With GPS speed, spray duration is `actuation_length_cm / speed`, stretched to
@@ -559,9 +560,8 @@ delay is `offset_cm / speed`. An OWL with its own GPS (`[GPS] source = serial`
 or `nrf91`) computes this itself while it has a fresh fix, and that wins over
 the networked controller's broadcast; when the fix is lost it uses the
 controller's timing, or the fixed values above if there is no controller. Phone
-GPS never drives timing. When forward speed makes sprays land late or leaves
-gaps between frames, the dashboards and phone app show a warning with a speed
-to slow to.
+GPS never drives timing. When forward speed leaves gaps between frames, the
+dashboards and phone app show a warning with a speed to slow to.
 
 ### Security
 
